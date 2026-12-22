@@ -1,0 +1,293 @@
+{
+  "games": [
+    {
+      "id": "game-1797231796075-77pxv",
+      "firstName": "Emirhan",
+      "lastName": "Öztürk",
+      "grade": "10. Sınıf",
+      "section": "A",
+      "branch": "Bilişim Teknolojileri",
+      "gameTitle": "EkoKod Macerası",
+      "engine": "Scratch (.sb3)",
+      "description": "Geri dönüşüm kutularını kodlayarak puan toplama oyunu.",
+      "submissionType": "url",
+      "gameUrl": "https://scratch.mit.edu/projects/99887766",
+      "teacherStatus": "Beklemede",
+      "createdAt": "2026-12-14T07:03:16.075Z"
+    },
+    {
+      "id": "game-seed-1",
+      "firstName": "Elif",
+      "lastName": "Kaya",
+      "grade": "10. Sınıf",
+      "section": "A",
+      "branch": "Bilişim Teknolojileri",
+      "gameTitle": "Sıfır Atık Labirenti",
+      "engine": "Scratch (.sb3)",
+      "description": "Plastik, cam ve e-atıkları doğru geri dönüşüm kutusuna ulaştıran eğitici labirent oyunu.",
+      "submissionType": "url",
+      "gameUrl": "https://scratch.mit.edu/projects/104523890",
+      "teacherStatus": "Seçildi",
+      "teacherNote": "Puanlama mekaniği ve geri dönüşüm ipuçları çok başarılı.",
+      "createdAt": "2026-12-10T09:30:00.000Z"
+    },
+    {
+      "id": "game-seed-2",
+      "firstName": "Mert",
+      "lastName": "Demir",
+      "grade": "10. Sınıf",
+      "section": "A",
+      "branch": "Bilişim Teknolojileri",
+      "gameTitle": "Algoritma Kalesi",
+      "engine": "Python / Pygame",
+      "description": "Döngü ve koşul kartlarıyla engelleri aşarak kaleyi savunma oyunu.",
+      "submissionType": "url",
+      "gameUrl": "https://itch.io/algoritma-kalesi-demo",
+      "teacherStatus": "İncelendi",
+      "teacherNote": "İkinci seviyeye zamanlayıcı eklemen harika olmuş.",
+      "createdAt": "2026-12-11T14:15:00.000Z"
+    },
+    {
+      "id": "game-seed-3",
+      "firstName": "Zeynep",
+      "lastName": "Yılmaz",
+      "grade": "10. Sınıf",
+      "section": "B",
+      "branch": "Yapay Zeka ve Veri",
+      "gameTitle": "Veri Avcısı",
+      "engine": "Web / HTML5",
+      "description": "Temiz ve kirli verileri ayırt ederek yapay zeka modelini eğiten mini oyun.",
+      "submissionType": "url",
+      "gameUrl": "https://github.com/student-demo/veri-avcisi",
+      "teacherStatus": "Beklemede",
+      "createdAt": "2026-12-12T11:20:00.000Z"
+    },
+    {
+      "id": "game-seed-4",
+      "firstName": "Can",
+      "lastName": "Arslan",
+      "grade": "11. Sınıf",
+      "section": "C",
+      "branch": "Yabancı Dil (İngilizce)",
+      "gameTitle": "EcoWords Quest",
+      "engine": "GDevelop",
+      "description": "İngilizce çevre ve teknoloji kelimelerini eşleştirerek bölüm geçme oyunu.",
+      "submissionType": "url",
+      "gameUrl": "https://gd.games/student/ecowords-quest",
+      "teacherStatus": "Seçildi",
+      "teacherNote": "Yabancı dil şubesi için çok yaratıcı bir kelime pekiştirme oyunu.",
+      "createdAt": "2026-12-12T16:40:00.000Z"
+    }
+  ],
+  "projects": [
+    {
+      "id": "proj-seed-1",
+      "studentName": "Ayşe Nur Çelik & Emre Şahin",
+      "gradeSection": "10-A · Bilişim Teknolojileri",
+      "gradeLevel": "Lise",
+      "targetInstitution": "TEKNOFEST & TÜBİTAK 2204-A",
+      "idea": "Okul kantinlerinde ve koridorlarında plastik şişe ile elektronik atıkları kamera görüntüsüyle tanıyan sesli geri dönüşüm ayrıştırma istasyonu.",
+      "purpose": "Öğrencilerin yanlış atık kutusu kullanımını azaltmak ve e-atıkların geri dönüşüme kazandırılma oranını artırmak.",
+      "targetAudience": "Ortaokul ve lise öğrencileri ile okul yönetimleri",
+      "problem": "Okullardaki geri dönüşüm kutularının %60 dan fazlası yanlış atık atıldığı için kontamine olmaktadır.",
+      "technology": "Python, OpenCV, TensorFlow Lite, Raspberry Pi, Ultrasonik Sensör",
+      "aiResult": {
+        "projectTitle": "EkoTanı: Görüntü İşleme Destekli Akıllı Okul Geri Dönüşüm ve E-Atık Yönlendirme Sistemi",
+        "recommendedCategories": [
+          {
+            "competition": "TEKNOFEST",
+            "category": "Çevre ve Enerji Teknolojileri (Lise)",
+            "level": "Lise",
+            "matchReason": "Sıfır atık ve atık ayrıştırma verimliliğini doğrudan artıran donanım-yazılım çözümü sunar."
+          },
+          {
+            "competition": "TÜBİTAK 2204-A",
+            "category": "Teknolojik Tasarım / Yazılım",
+            "level": "Lise",
+            "matchReason": "Özgün veri seti toplama, model eğitimi ve kontrollü okul deneyi içermesi 2204-A bilimsel araştırma kriterleriyle birebir örtüşür."
+          }
+        ],
+        "originality": "Mevcut akıllı kutular yalnızca barkod okurken bu sistem ezilmiş plastik, metal ve küçük e-atıkları (pil, kablo) kamera ile gerçek zamanlı sınıflandırıp Türkçe/İngilizce sesli geri bildirim verir.",
+        "problemStatement": "Okul ortamında atıkların kaynağında doğru ayrıştırılamaması geri dönüşüm zincirini kırmaktadır. Özellikle küçük elektronik atıklar evsel çöpe karışarak çevre kirliliğine yol açmaktadır.",
+        "methodology": "1) 5 sınıflı yerel okul atık veri seti oluşturulur. 2) MobileNetV2 tabanlı hafif model eğitilir. 3) Raspberry Pi ve servo kapak mekanizması entegre edilir. 4) 4 haftalık pilot okul ölçümüyle doğru ayrıştırma oranı test edilir.",
+        "techStack": [
+          "Python",
+          "MobileNetV2 / TFLite",
+          "OpenCV",
+          "Raspberry Pi 4",
+          "Ultrasonik Mesafe Sensörü"
+        ],
+        "timeline": [
+          {
+            "phase": "1. Literatür ve Veri Seti Toplama",
+            "duration": "1-3. Hafta",
+            "deliverable": "1.500 etiketli atık fotoğrafı"
+          },
+          {
+            "phase": "2. Yapay Zeka Model Eğitimi",
+            "duration": "4-6. Hafta",
+            "deliverable": "%90+ doğruluklu TFLite modeli"
+          },
+          {
+            "phase": "3. Prototip ve Sensör Montajı",
+            "duration": "7-9. Hafta",
+            "deliverable": "Çalışan akıllı kutu prototipi"
+          },
+          {
+            "phase": "4. Okul Pilot Testi ve Raporlama",
+            "duration": "10-12. Hafta",
+            "deliverable": "Ön test/son test raporu"
+          }
+        ],
+        "expectedImpact": "Pilot okulda yanlış kutuya atılan atık oranının %50 den fazla azaltılması ve öğrencilere veri odaklı geri dönüşüm bilinci kazandırılması.",
+        "reportTemplate": [
+          {
+            "sectionTitle": "1. Proje Özeti",
+            "guidance": "En fazla 250 kelimede problem, yöntem, temel bulgu ve yaygın etkiyi özetleyin.",
+            "draftContent": "Bu projede okul ortamında atıkların kaynağında doğru ayrıştırılmasını sağlamak amacıyla yapay zeka tabanlı EkoTanı sistemi geliştirilmiştir..."
+          },
+          {
+            "sectionTitle": "2. Amaç ve Problem Tanımı",
+            "guidance": "Ölçülebilir verilerle sorunun neden önemli olduğunu açıklayın.",
+            "draftContent": "Okulumuzda yapılan ön gözlemlerde geri dönüşüm kutularındaki atıkların önemli bir bölümünün karışık bırakıldığı gözlemlenmiştir..."
+          },
+          {
+            "sectionTitle": "3. Yöntem ve Teknik Tasarım",
+            "guidance": "Kullanılan donanım, yazılım, veri seti ve test parametrelerini şema ile anlatın.",
+            "draftContent": "Sistem giriş haznesindeki ultrasonik sensör hareket algıladığında kamerayı tetikler ve eğitilmiş derin öğrenme modeli ile sınıf tahmini yapar..."
+          },
+          {
+            "sectionTitle": "4. Bulgular, Sonuç ve Öneriler",
+            "guidance": "Model doğruluk matrisi (Confusion Matrix) ve pilot uygulama öncesi/sonrası karşılaştırmasını paylaşın.",
+            "draftContent": "Eğitilen model doğrulama setinde %92,4 doğruluk oranına ulaşmış, pilot haftada doğru ayrıştırma oranı belirgin şekilde artmıştır..."
+          }
+        ]
+      },
+      "createdAt": "2026-12-09T12:00:00.000Z"
+    }
+  ],
+  "exams": [
+    {
+      "id": "exam-seed-1",
+      "studentName": "Örnek Öğrenci (12-A)",
+      "examName": "TYT Genel Deneme - 1",
+      "examDate": "2026-11-18",
+      "examType": "TYT",
+      "field": "Sayısal",
+      "subjects": [
+        {
+          "name": "Türkçe",
+          "maxQuestions": 40,
+          "correct": 30,
+          "wrong": 6,
+          "net": 28.5
+        },
+        {
+          "name": "Sosyal Bilimler",
+          "maxQuestions": 20,
+          "correct": 14,
+          "wrong": 3,
+          "net": 13.25
+        },
+        {
+          "name": "Temel Matematik",
+          "maxQuestions": 40,
+          "correct": 24,
+          "wrong": 4,
+          "net": 23
+        },
+        {
+          "name": "Fen Bilimleri",
+          "maxQuestions": 20,
+          "correct": 12,
+          "wrong": 4,
+          "net": 11
+        }
+      ],
+      "totalNet": 75.75,
+      "maxTotalQuestions": 120,
+      "accuracyPercent": 63.1,
+      "estimatedScore": 352.25,
+      "createdAt": "2026-11-18T15:00:00.000Z"
+    },
+    {
+      "id": "exam-seed-2",
+      "studentName": "Örnek Öğrenci (12-A)",
+      "examName": "TYT Genel Deneme - 2",
+      "examDate": "2026-12-05",
+      "examType": "TYT",
+      "field": "Sayısal",
+      "subjects": [
+        {
+          "name": "Türkçe",
+          "maxQuestions": 40,
+          "correct": 33,
+          "wrong": 4,
+          "net": 32
+        },
+        {
+          "name": "Sosyal Bilimler",
+          "maxQuestions": 20,
+          "correct": 15,
+          "wrong": 2,
+          "net": 14.5
+        },
+        {
+          "name": "Temel Matematik",
+          "maxQuestions": 40,
+          "correct": 29,
+          "wrong": 4,
+          "net": 28
+        },
+        {
+          "name": "Fen Bilimleri",
+          "maxQuestions": 20,
+          "correct": 15,
+          "wrong": 2,
+          "net": 14.5
+        }
+      ],
+      "totalNet": 89,
+      "maxTotalQuestions": 120,
+      "accuracyPercent": 74.2,
+      "estimatedScore": 396.37,
+      "createdAt": "2026-12-05T15:00:00.000Z"
+    }
+  ],
+  "socialProjects": [
+    {
+      "id": "soc-seed-1",
+      "studentName": "Bilişim Gönüllüleri Ekibi",
+      "gradeSection": "10-A",
+      "title": "Okul E-Atık ve Pil Toplama Haritası",
+      "category": "Geri Dönüşüm ve Sıfır Atık",
+      "targetGroup": "Tüm okul öğrencileri ve mahalle sakinleri",
+      "summary": "Bozuk kulaklık, eski şarj kablosu ve atık pilleri her katta oluşturulan e-atık noktalarında toplayıp belediye geri dönüşüm merkezine teslim etme projesi.",
+      "steps": [
+        "Katlara geri dönüşüm bilgilendirme afişleri asılması",
+        "Haftalık sınıf bazlı atık tartımı ve puanlama",
+        "Aylık belediye e-atık teslimi ve rapor paylaşımı"
+      ],
+      "expectedImpact": "Dönem sonuna kadar en az 45 kg elektronik atığın doğaya karışmasının önlenmesi.",
+      "status": "Uygulamada",
+      "createdAt": "2026-12-08T10:00:00.000Z"
+    },
+    {
+      "id": "soc-seed-2",
+      "studentName": "İngilizce & Bilişim Kulübü",
+      "gradeSection": "11-C",
+      "title": "İki Dilli Çevre ve Dijital Güvenlik Rehberi",
+      "category": "Eğitim ve Toplumsal Farkındalık",
+      "targetGroup": "Ortaokul öğrencileri ve veliler",
+      "summary": "Hem Türkçe hem İngilizce hazırlanan dijital güvenlik ve geri dönüşüm kartlarının okul panolarında QR kodlarla paylaşılması.",
+      "steps": [
+        "10 temel dijital güvenlik ve sıfır atık kavramının seçilmesi",
+        "Türkçe-İngilizce sesli anlatımların hazırlanması",
+        "Okul koridorlarına QR kodlu posterlerin yerleştirilmesi"
+      ],
+      "expectedImpact": "Öğrencilerin hem yabancı dil kelime dağarcığının hem çevre/siber güvenlik bilincinin güçlenmesi.",
+      "status": "Taslak",
+      "createdAt": "2026-12-11T13:00:00.000Z"
+    }
+  ]
+}

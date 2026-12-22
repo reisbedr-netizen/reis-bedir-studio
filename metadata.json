@@ -1,0 +1,6 @@
+{
+  "name": "Reis Bedir Bilişim Teknolojileri Öğretmeni",
+  "description": "Öğrenciler için oyun teslimi, TEKNOFEST ve TÜBİTAK proje asistanı, bilişim ve yapay zeka sınav hazırlığı, TYT/AYT deneme analizi, sosyal sorumluluk ve İngilizce öğrenme platformu.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
