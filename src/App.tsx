@@ -53,12 +53,42 @@ import {
   DEFAULT_SITE_CMS_SETTINGS,
   buildPageSeoMetadata,
 } from './utils/appointmentAndSeo.ts';
-import { formatFirebaseLoginError } from './utils/authErrorMessages.ts';
+import { formatFirebaseLoginError, isPopupFallbackError } from './utils/authErrorMessages.ts';
 import {
   OFFICIAL_BIBLIOGRAPHY_SOURCES,
   PUBLIC_DROPDOWN_MENUS,
   RB_LOGO_URL,
 } from './utils/sourceFeeds.ts';
+
+const PENDING_GOOGLE_AUTH_KEY = 'rbs_pending_google_auth';
+
+type StoredPendingGoogleAuth = {
+  mode: 'student' | 'teacher';
+  pending?: { tab: WorkspaceTab; subView?: 'submit' | 'teacher' } | null;
+};
+
+function savePendingGoogleAuth(payload: StoredPendingGoogleAuth) {
+  try {
+    window.sessionStorage.setItem(PENDING_GOOGLE_AUTH_KEY, JSON.stringify(payload));
+  } catch {
+    // Ignore storage restriction errors
+  }
+}
+
+function consumePendingGoogleAuth(): StoredPendingGoogleAuth | null {
+  try {
+    const raw = window.sessionStorage.getItem(PENDING_GOOGLE_AUTH_KEY);
+    if (!raw) return null;
+    window.sessionStorage.removeItem(PENDING_GOOGLE_AUTH_KEY);
+    const parsed = JSON.parse(raw) as StoredPendingGoogleAuth;
+    if (parsed && (parsed.mode === 'student' || parsed.mode === 'teacher')) {
+      return parsed;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
 
 type ExternalDropdownId = 'projeler' | 'dergilerimiz' | 'kaynaklarimiz';
 type PublicDropdownId = ExternalDropdownId | 'uygulamalar';
@@ -73,35 +103,57 @@ const UYGULAMALAR_DROPDOWN_ACTIONS: Array<{
 }> = [
   {
     id: 'app-design-submit',
-    label: 'Uygulama Tasarımı Teslim',
-    description: 'Öğrenci uygulama ve oyun dosyalarını veya bağlantılarını sınıfına gönder.',
-    badge: 'Öğrenci Teslim',
+    label: 'Oyun ve Uygulama Tasarımı Teslim',
+    description: 'Oyun ve uygulama dosyalarını veya bağlantılarını sınıfına teslim et.',
+    badge: 'Oyun & Uygulama',
     targetTab: 'games',
     subView: 'submit',
   },
   {
     id: 'tubitak-teknofest-submit',
     label: 'TÜBİTAK ve Teknofest Proje Teslim',
-    description: 'TÜBİTAK ve TEKNOFEST proje taslağını oluştur ve teslim et.',
+    description: 'TÜBİTAK ve TEKNOFEST proje taslağını oluştur ve öğretmenine teslim et.',
     badge: 'Proje Teslim',
     targetTab: 'projects',
   },
 ];
 
 const STUDENT_NAV_ITEMS: Array<{
-  id: WorkspaceTab;
+  key: string;
+  id?: WorkspaceTab;
   label: string;
-  dropdownId?: ExternalDropdownId;
+  dropdownId?: PublicDropdownId;
+  dropdownOnly?: boolean;
 }> = [
-  { id: 'dashboard', label: 'Dashboard' },
-  { id: 'games', label: 'Oyun Teslimi' },
-  { id: 'exam-prep', label: 'Bilişim Hazırlık' },
-  { id: 'projects', label: 'TEKNOFEST & TÜBİTAK' },
-  { id: 'tyt-ayt', label: 'TYT / AYT' },
-  { id: 'portal-projeler', label: 'Projeler', dropdownId: 'projeler' },
-  { id: 'dergilerimiz', label: 'Dergilerimiz', dropdownId: 'dergilerimiz' },
-  { id: 'kaynaklarimiz', label: 'Kaynaklarımız', dropdownId: 'kaynaklarimiz' },
-  { id: 'profile', label: 'Profilim' },
+  { key: 'dashboard', id: 'dashboard', label: 'Sayfam' },
+  {
+    key: 'uygulamalar',
+    label: 'Uygulama Teslim',
+    dropdownId: 'uygulamalar',
+    dropdownOnly: true,
+  },
+  { key: 'exam-prep', id: 'exam-prep', label: 'Bilişim Hazırlık' },
+  { key: 'tyt-ayt', id: 'tyt-ayt', label: 'TYT / AYT' },
+  {
+    key: 'portal-projeler',
+    id: 'portal-projeler',
+    label: 'Projeler',
+    dropdownId: 'projeler',
+    dropdownOnly: true,
+  },
+  {
+    key: 'dergilerimiz',
+    id: 'dergilerimiz',
+    label: 'Dergilerimiz',
+    dropdownId: 'dergilerimiz',
+  },
+  {
+    key: 'kaynaklarimiz',
+    id: 'kaynaklarimiz',
+    label: 'Kaynaklarımız',
+    dropdownId: 'kaynaklarimiz',
+  },
+  { key: 'profile', id: 'profile', label: 'Profilim' },
 ];
 
 const PUBLIC_NAV_SECTIONS: Array<{ id: PublicPageId; label: string }> = [
@@ -110,7 +162,7 @@ const PUBLIC_NAV_SECTIONS: Array<{ id: PublicPageId; label: string }> = [
   { id: 'projeler', label: 'Projeler' },
   { id: 'dergilerimiz', label: 'Dergilerimiz' },
   { id: 'kaynaklarimiz', label: 'Kaynaklarımız' },
-  { id: 'uygulamalar', label: 'Uygulamalar' },
+  { id: 'uygulamalar', label: 'Uygulama Teslim' },
   { id: 'iletisim', label: 'İletişim' },
 ];
 
@@ -120,6 +172,10 @@ function isExternalDropdownId(id: PublicPageId): id is ExternalDropdownId {
 
 function isPublicDropdownId(id: PublicPageId): id is PublicDropdownId {
   return isExternalDropdownId(id) || id === 'uygulamalar';
+}
+
+function isDropdownOnlyId(id: PublicPageId): boolean {
+  return id === 'projeler' || id === 'uygulamalar';
 }
 
 function resolveHashToPublicPage(): PublicPageId {
@@ -160,6 +216,7 @@ export default function App() {
   const [authReady, setAuthReady] = useState(false);
   const [isSigningIn, setIsSigningIn] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
+  const [isPopupBlockedError, setIsPopupBlockedError] = useState(false);
 
   const [dbUser, setDbUser] = useState<AuthUserProfile | null>(null);
   const [studentProfile, setStudentProfile] = useState<StudentRecord | null>(null);
@@ -417,14 +474,33 @@ export default function App() {
 
   useEffect(() => {
     let active = true;
+    const restoredRedirectAuth = consumePendingGoogleAuth();
+    if (restoredRedirectAuth?.pending) {
+      pendingTabRef.current = restoredRedirectAuth.pending;
+    }
+
     readGoogleRedirectResult()
-      .then((res) => {
-        if (active && res?.user) {
-          setAuthError(null);
+      .then(async (res) => {
+        if (!active || !res?.user) return;
+        setAuthError(null);
+        setIsPopupBlockedError(false);
+        const verified = await hydrateAuthenticatedSession();
+        if (!active || !verified) return;
+        if (restoredRedirectAuth?.mode === 'teacher' && verified.role !== 'teacher') {
+          await logOut();
+          setDbUser(null);
+          setStudentProfile(null);
+          setTeacherUnlockToken(null);
+          setAuthModalMode('teacher');
+          setAuthModalOpen(true);
+          setAuthError(
+            `Seçilen Google hesabı (${verified.email}) öğretmen yönetici hesabına ait değil. Yukarıdan öğretmen şifrenizle doğrudan giriş yapabilirsiniz.`,
+          );
         }
       })
       .catch((err) => {
         if (active) {
+          setIsPopupBlockedError(isPopupFallbackError(err));
           setAuthError(formatFirebaseLoginError(err));
         }
       });
@@ -462,6 +538,7 @@ export default function App() {
       pendingTabRef.current = { tab: targetTab, subView };
     }
     setAuthError(null);
+    setIsPopupBlockedError(false);
     setAuthModalMode(targetTab === 'admin' ? 'teacher' : 'student');
     setAuthModalOpen(true);
   };
@@ -494,9 +571,30 @@ export default function App() {
     await loadDashboard();
   };
 
+  const handleRedirectSignIn = async (mode?: 'student' | 'teacher') => {
+    const resolvedMode = mode ?? authModalMode;
+    setAuthError(null);
+    setIsPopupBlockedError(false);
+    setAppSessionToken(null);
+    setIsSigningIn(true);
+    savePendingGoogleAuth({
+      mode: resolvedMode,
+      pending: pendingTabRef.current,
+    });
+    try {
+      await signInWithGoogleRedirect();
+    } catch (err) {
+      consumePendingGoogleAuth();
+      setIsSigningIn(false);
+      setIsPopupBlockedError(isPopupFallbackError(err));
+      setAuthError(formatFirebaseLoginError(err));
+    }
+  };
+
   const handleGoogleSignInInModal = async (mode: 'student' | 'teacher') => {
     if (isSigningIn) return;
     setAuthError(null);
+    setIsPopupBlockedError(false);
     setAppSessionToken(null);
     const attemptId = ++signInAttemptRef.current;
     setIsSigningIn(true);
@@ -518,24 +616,31 @@ export default function App() {
       setAuthModalOpen(false);
     } catch (err) {
       if (signInAttemptRef.current !== attemptId) return;
+      if (isPopupFallbackError(err)) {
+        // Outside embedded preview iframes, seamlessly fall back to same-tab Google redirect
+        if (!isInsideIframe) {
+          try {
+            savePendingGoogleAuth({
+              mode,
+              pending: pendingTabRef.current,
+            });
+            await signInWithGoogleRedirect();
+            return;
+          } catch (redirectErr) {
+            consumePendingGoogleAuth();
+            setIsPopupBlockedError(true);
+            setAuthError(formatFirebaseLoginError(redirectErr));
+            return;
+          }
+        }
+        setIsPopupBlockedError(true);
+      }
       setAuthError(formatFirebaseLoginError(err));
     } finally {
       if (signInAttemptRef.current === attemptId) {
         setIsSigningIn(false);
         setSignInTakingLong(false);
       }
-    }
-  };
-
-  const handleRedirectSignIn = async () => {
-    setAuthError(null);
-    setAppSessionToken(null);
-    setIsSigningIn(true);
-    try {
-      await signInWithGoogleRedirect();
-    } catch (err) {
-      setIsSigningIn(false);
-      setAuthError(formatFirebaseLoginError(err));
     }
   };
 
@@ -660,19 +765,25 @@ export default function App() {
               className="hidden xl:flex items-center gap-3 2xl:gap-4 text-[11px] 2xl:text-xs font-medium text-slate-300"
             >
               {STUDENT_NAV_ITEMS.map((item) => {
-                const isActive = activeTab === item.id;
-                const dropdownLinks = item.dropdownId
-                  ? PUBLIC_DROPDOWN_MENUS[item.dropdownId]
-                  : undefined;
+                const isActive =
+                  item.dropdownId === 'uygulamalar'
+                    ? activeTab === 'games' || activeTab === 'projects'
+                    : Boolean(item.id && activeTab === item.id);
+                const dropdownLinks =
+                  item.dropdownId && item.dropdownId !== 'uygulamalar'
+                    ? PUBLIC_DROPDOWN_MENUS[item.dropdownId]
+                    : undefined;
 
-                if (!dropdownLinks || !item.dropdownId) {
+                if (!item.dropdownId) {
                   return (
                     <button
-                      key={item.id}
+                      key={item.key}
                       type="button"
                       onClick={() => {
                         setOpenDropdownId(null);
-                        navigateTo(item.id, item.id === 'games' ? 'submit' : undefined);
+                        if (item.id) {
+                          navigateTo(item.id, item.id === 'games' ? 'submit' : undefined);
+                        }
                       }}
                       className={`py-1.5 transition-colors whitespace-nowrap shrink-0 border-b-2 ${
                         isActive
@@ -687,10 +798,12 @@ export default function App() {
 
                 const dropdownKey = item.dropdownId;
                 const isDropdownOpen = openDropdownId === dropdownKey;
+                const isRightAligned =
+                  dropdownKey === 'kaynaklarimiz' || dropdownKey === 'uygulamalar';
 
                 return (
                   <div
-                    key={item.id}
+                    key={item.key}
                     className="relative"
                     onMouseEnter={() => openNavDropdown(dropdownKey)}
                     onMouseLeave={scheduleCloseNavDropdown}
@@ -698,11 +811,12 @@ export default function App() {
                     <button
                       type="button"
                       onClick={() => {
-                        if (activeTab === item.id) {
-                          setOpenDropdownId((prev) => (prev === dropdownKey ? null : dropdownKey));
-                        } else {
+                        if (item.dropdownOnly || (item.id && activeTab === item.id)) {
+                          // Dropdown-only tabs never navigate and stay open on click so users pick an option
+                          openNavDropdown(dropdownKey);
+                        } else if (item.id) {
                           navigateTo(item.id);
-                          setOpenDropdownId(dropdownKey);
+                          openNavDropdown(dropdownKey);
                         }
                       }}
                       aria-expanded={isDropdownOpen}
@@ -724,52 +838,96 @@ export default function App() {
 
                     {isDropdownOpen && (
                       <div
-                        role="menu"
-                        aria-label={`${item.label} Alt Menüsü`}
-                        className="absolute right-0 xl:left-0 xl:right-auto top-full mt-1.5 w-80 bg-[#111A2E] border border-slate-700/90 rounded-xl shadow-2xl p-2 z-50 space-y-1"
+                        className={`absolute top-full pt-2 z-50 ${
+                          isRightAligned
+                            ? 'right-0 xl:left-0 xl:right-auto'
+                            : 'left-0'
+                        }`}
                       >
-                        {dropdownLinks.map((link) => (
-                          <a
-                            key={link.id}
-                            role="menuitem"
-                            href={link.url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            onClick={() => setOpenDropdownId(null)}
-                            className="flex items-start justify-between gap-3 p-2.5 rounded-lg hover:bg-[#162038] border border-transparent hover:border-slate-700 transition-colors group"
-                          >
-                            <div className="space-y-0.5 min-w-0">
-                              <div className="flex items-center gap-2">
-                                <span className="text-xs font-semibold text-white group-hover:text-sky-300 leading-snug">
-                                  {link.label}
-                                </span>
-                                {link.badge && (
-                                  <span className="text-[10px] font-mono text-sky-400 bg-sky-950/60 px-1.5 py-0.5 rounded shrink-0">
-                                    {link.badge}
-                                  </span>
-                                )}
-                              </div>
-                              <p className="text-[11px] text-slate-400 leading-snug">
-                                {link.description}
-                              </p>
+                        <div
+                          role="menu"
+                          aria-label={`${item.label} Alt Menüsü`}
+                          className="w-80 max-w-[calc(100vw-1.5rem)] bg-[#111A2E] border border-slate-700/90 rounded-xl shadow-2xl p-2 space-y-1"
+                        >
+                          {dropdownKey === 'uygulamalar'
+                            ? UYGULAMALAR_DROPDOWN_ACTIONS.map((action) => (
+                                <button
+                                  key={action.id}
+                                  type="button"
+                                  role="menuitem"
+                                  onClick={() =>
+                                    handleUygulamaAction(action.targetTab, action.subView)
+                                  }
+                                  className={`w-full text-left flex items-start justify-between gap-3 p-2.5 rounded-lg hover:bg-[#162038] border transition-colors group ${
+                                    activeTab === action.targetTab
+                                      ? 'bg-[#162038] border-sky-600/60'
+                                      : 'border-transparent hover:border-slate-700'
+                                  }`}
+                                >
+                                  <div className="space-y-0.5 min-w-0">
+                                    <div className="flex items-center gap-2 flex-wrap">
+                                      <span className="text-xs font-semibold text-white group-hover:text-sky-300 leading-snug">
+                                        {action.label}
+                                      </span>
+                                      <span className="text-[10px] font-mono text-sky-400 bg-sky-950/60 px-1.5 py-0.5 rounded shrink-0">
+                                        {action.badge}
+                                      </span>
+                                    </div>
+                                    <p className="text-[11px] text-slate-400 leading-snug">
+                                      {action.description}
+                                    </p>
+                                  </div>
+                                  <ArrowRight
+                                    className="w-3.5 h-3.5 text-slate-400 group-hover:text-sky-400 shrink-0 mt-0.5"
+                                    aria-hidden="true"
+                                  />
+                                </button>
+                              ))
+                            : dropdownLinks?.map((link) => (
+                                <a
+                                  key={link.id}
+                                  role="menuitem"
+                                  href={link.url}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  onClick={() => setOpenDropdownId(null)}
+                                  className="flex items-start justify-between gap-3 p-2.5 rounded-lg hover:bg-[#162038] border border-transparent hover:border-slate-700 transition-colors group"
+                                >
+                                  <div className="space-y-0.5 min-w-0">
+                                    <div className="flex items-center gap-2">
+                                      <span className="text-xs font-semibold text-white group-hover:text-sky-300 leading-snug">
+                                        {link.label}
+                                      </span>
+                                      {link.badge && (
+                                        <span className="text-[10px] font-mono text-sky-400 bg-sky-950/60 px-1.5 py-0.5 rounded shrink-0">
+                                          {link.badge}
+                                        </span>
+                                      )}
+                                    </div>
+                                    <p className="text-[11px] text-slate-400 leading-snug">
+                                      {link.description}
+                                    </p>
+                                  </div>
+                                  <ExternalLink
+                                    className="w-3.5 h-3.5 text-slate-400 group-hover:text-sky-400 shrink-0 mt-0.5"
+                                    aria-hidden="true"
+                                  />
+                                </a>
+                              ))}
+                          {!item.dropdownOnly && item.id && (
+                            <div className="pt-1 border-t border-slate-800">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setOpenDropdownId(null);
+                                  navigateTo(item.id!);
+                                }}
+                                className="w-full text-left px-2.5 py-1.5 text-[11px] font-semibold text-sky-400 hover:bg-[#162038] rounded-lg transition-colors"
+                              >
+                                {item.label} Sayfasını Görüntüle →
+                              </button>
                             </div>
-                            <ExternalLink
-                              className="w-3.5 h-3.5 text-slate-400 group-hover:text-sky-400 shrink-0 mt-0.5"
-                              aria-hidden="true"
-                            />
-                          </a>
-                        ))}
-                        <div className="pt-1 border-t border-slate-800">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setOpenDropdownId(null);
-                              navigateTo(item.id);
-                            }}
-                            className="w-full text-left px-2.5 py-1.5 text-[11px] font-semibold text-sky-400 hover:bg-[#162038] rounded-lg transition-colors"
-                          >
-                            {item.label} Sayfasını Görüntüle →
-                          </button>
+                          )}
                         </div>
                       </div>
                     )}
@@ -819,16 +977,23 @@ export default function App() {
                     <button
                       type="button"
                       onClick={() => {
-                        if (activePublicSection === sec.id) {
+                        if (isDropdownOnlyId(sec.id)) {
+                          // Never navigate on direct click; keep options open so users choose where to go
+                          openNavDropdown(dropdownKey);
+                        } else if (activePublicSection === sec.id) {
                           setOpenDropdownId((prev) => (prev === dropdownKey ? null : dropdownKey));
                         } else {
                           navigatePublicPage(sec.id);
-                          setOpenDropdownId(dropdownKey);
+                          openNavDropdown(dropdownKey);
                         }
                       }}
                       aria-expanded={isDropdownOpen}
                       aria-haspopup="menu"
-                      aria-current={activePublicSection === sec.id ? 'page' : undefined}
+                      aria-current={
+                        !isDropdownOnlyId(sec.id) && activePublicSection === sec.id
+                          ? 'page'
+                          : undefined
+                      }
                       className={`inline-flex items-center gap-1 py-1.5 border-b-2 transition-colors whitespace-nowrap shrink-0 ${
                         activePublicSection === sec.id || isDropdownOpen
                           ? 'text-sky-400 border-sky-400 font-semibold'
@@ -846,79 +1011,89 @@ export default function App() {
 
                     {isDropdownOpen && (
                       <div
-                        role="menu"
-                        aria-label={`${sec.label} Alt Menüsü`}
-                        className="absolute right-0 lg:left-0 lg:right-auto top-full mt-1.5 w-80 bg-[#111A2E] border border-slate-700/90 rounded-xl shadow-2xl p-2 z-50 space-y-1"
+                        className={`absolute top-full pt-2 z-50 ${
+                          dropdownKey === 'uygulamalar' || dropdownKey === 'kaynaklarimiz'
+                            ? 'right-0 xl:left-0 xl:right-auto'
+                            : 'right-0 lg:left-0 lg:right-auto'
+                        }`}
                       >
-                        {dropdownKey === 'uygulamalar'
-                          ? UYGULAMALAR_DROPDOWN_ACTIONS.map((action) => (
-                              <button
-                                key={action.id}
-                                type="button"
-                                role="menuitem"
-                                onClick={() =>
-                                  handleUygulamaAction(action.targetTab, action.subView)
-                                }
-                                className="w-full text-left flex items-start justify-between gap-3 p-2.5 rounded-lg hover:bg-[#162038] border border-transparent hover:border-slate-700 transition-colors group"
-                              >
-                                <div className="space-y-0.5 min-w-0">
-                                  <div className="flex items-center gap-2 flex-wrap">
-                                    <span className="text-xs font-semibold text-white group-hover:text-sky-300 leading-snug">
-                                      {action.label}
-                                    </span>
-                                    <span className="text-[10px] font-mono text-sky-400 bg-sky-950/60 px-1.5 py-0.5 rounded shrink-0">
-                                      {action.badge}
-                                    </span>
-                                  </div>
-                                  <p className="text-[11px] text-slate-400 leading-snug">
-                                    {action.description}
-                                  </p>
-                                </div>
-                                <ArrowRight
-                                  className="w-3.5 h-3.5 text-slate-400 group-hover:text-sky-400 shrink-0 mt-0.5"
-                                  aria-hidden="true"
-                                />
-                              </button>
-                            ))
-                          : dropdownLinks?.map((item) => (
-                              <a
-                                key={item.id}
-                                role="menuitem"
-                                href={item.url}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                onClick={() => setOpenDropdownId(null)}
-                                className="flex items-start justify-between gap-3 p-2.5 rounded-lg hover:bg-[#162038] border border-transparent hover:border-slate-700 transition-colors group"
-                              >
-                                <div className="space-y-0.5 min-w-0">
-                                  <div className="flex items-center gap-2">
-                                    <span className="text-xs font-semibold text-white group-hover:text-sky-300 leading-snug">
-                                      {item.label}
-                                    </span>
-                                    {item.badge && (
-                                      <span className="text-[10px] font-mono text-sky-400 bg-sky-950/60 px-1.5 py-0.5 rounded shrink-0">
-                                        {item.badge}
+                        <div
+                          role="menu"
+                          aria-label={`${sec.label} Alt Menüsü`}
+                          className="w-80 max-w-[calc(100vw-1.5rem)] bg-[#111A2E] border border-slate-700/90 rounded-xl shadow-2xl p-2 space-y-1"
+                        >
+                          {dropdownKey === 'uygulamalar'
+                            ? UYGULAMALAR_DROPDOWN_ACTIONS.map((action) => (
+                                <button
+                                  key={action.id}
+                                  type="button"
+                                  role="menuitem"
+                                  onClick={() =>
+                                    handleUygulamaAction(action.targetTab, action.subView)
+                                  }
+                                  className="w-full text-left flex items-start justify-between gap-3 p-2.5 rounded-lg hover:bg-[#162038] border border-transparent hover:border-slate-700 transition-colors group"
+                                >
+                                  <div className="space-y-0.5 min-w-0">
+                                    <div className="flex items-center gap-2 flex-wrap">
+                                      <span className="text-xs font-semibold text-white group-hover:text-sky-300 leading-snug">
+                                        {action.label}
                                       </span>
-                                    )}
+                                      <span className="text-[10px] font-mono text-sky-400 bg-sky-950/60 px-1.5 py-0.5 rounded shrink-0">
+                                        {action.badge}
+                                      </span>
+                                    </div>
+                                    <p className="text-[11px] text-slate-400 leading-snug">
+                                      {action.description}
+                                    </p>
                                   </div>
-                                  <p className="text-[11px] text-slate-400 leading-snug">
-                                    {item.description}
-                                  </p>
-                                </div>
-                                <ExternalLink
-                                  className="w-3.5 h-3.5 text-slate-400 group-hover:text-sky-400 shrink-0 mt-0.5"
-                                  aria-hidden="true"
-                                />
-                              </a>
-                            ))}
-                        <div className="pt-1 border-t border-slate-800">
-                          <button
-                            type="button"
-                            onClick={() => navigatePublicPage(sec.id)}
-                            className="w-full text-left px-2.5 py-1.5 text-[11px] font-semibold text-sky-400 hover:bg-[#162038] rounded-lg transition-colors"
-                          >
-                            {sec.label} Sayfasını Görüntüle →
-                          </button>
+                                  <ArrowRight
+                                    className="w-3.5 h-3.5 text-slate-400 group-hover:text-sky-400 shrink-0 mt-0.5"
+                                    aria-hidden="true"
+                                  />
+                                </button>
+                              ))
+                            : dropdownLinks?.map((item) => (
+                                <a
+                                  key={item.id}
+                                  role="menuitem"
+                                  href={item.url}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  onClick={() => setOpenDropdownId(null)}
+                                  className="flex items-start justify-between gap-3 p-2.5 rounded-lg hover:bg-[#162038] border border-transparent hover:border-slate-700 transition-colors group"
+                                >
+                                  <div className="space-y-0.5 min-w-0">
+                                    <div className="flex items-center gap-2">
+                                      <span className="text-xs font-semibold text-white group-hover:text-sky-300 leading-snug">
+                                        {item.label}
+                                      </span>
+                                      {item.badge && (
+                                        <span className="text-[10px] font-mono text-sky-400 bg-sky-950/60 px-1.5 py-0.5 rounded shrink-0">
+                                          {item.badge}
+                                        </span>
+                                      )}
+                                    </div>
+                                    <p className="text-[11px] text-slate-400 leading-snug">
+                                      {item.description}
+                                    </p>
+                                  </div>
+                                  <ExternalLink
+                                    className="w-3.5 h-3.5 text-slate-400 group-hover:text-sky-400 shrink-0 mt-0.5"
+                                    aria-hidden="true"
+                                  />
+                                </a>
+                              ))}
+                          {!isDropdownOnlyId(sec.id) && (
+                            <div className="pt-1 border-t border-slate-800">
+                              <button
+                                type="button"
+                                onClick={() => navigatePublicPage(sec.id)}
+                                className="w-full text-left px-2.5 py-1.5 text-[11px] font-semibold text-sky-400 hover:bg-[#162038] rounded-lg transition-colors"
+                              >
+                                {sec.label} Sayfasını Görüntüle →
+                              </button>
+                            </div>
+                          )}
                         </div>
                       </div>
                     )}
@@ -1010,13 +1185,19 @@ export default function App() {
                       if (hasDropdown) {
                         const key = sec.id as PublicDropdownId;
                         setMobileSubmenuId((prev) => (prev === key ? null : key));
-                        navigatePublicPage(sec.id);
+                        if (!isDropdownOnlyId(sec.id)) {
+                          navigatePublicPage(sec.id);
+                        }
                       } else {
                         setMobileSubmenuId(null);
                         navigatePublicPage(sec.id);
                       }
                     }}
-                    aria-current={activePublicSection === sec.id ? 'page' : undefined}
+                    aria-current={
+                      !isDropdownOnlyId(sec.id) && activePublicSection === sec.id
+                        ? 'page'
+                        : undefined
+                    }
                     className={`inline-flex items-center gap-1 py-1 border-b-2 transition-colors whitespace-nowrap shrink-0 ${
                       activePublicSection === sec.id
                         ? 'text-sky-400 border-sky-400 font-semibold'
@@ -1060,11 +1241,18 @@ export default function App() {
                             onClick={() =>
                               handleUygulamaAction(action.targetTab, action.subView)
                             }
-                            className="flex items-center justify-between gap-2 px-3 py-2 bg-[#0B1120] border border-slate-800 hover:border-sky-500 rounded-lg text-xs text-slate-200 text-left"
+                            className="flex items-start justify-between gap-2.5 px-3 py-2.5 bg-[#0B1120] border border-slate-800 hover:border-sky-500 rounded-lg text-left"
                           >
-                            <span className="font-medium truncate">{action.label}</span>
+                            <div className="min-w-0 flex-1 space-y-0.5">
+                              <span className="block text-xs font-semibold text-white leading-snug">
+                                {action.label}
+                              </span>
+                              <span className="block text-[11px] text-slate-400 leading-snug">
+                                {action.description}
+                              </span>
+                            </div>
                             <ArrowRight
-                              className="w-3.5 h-3.5 text-sky-400 shrink-0"
+                              className="w-3.5 h-3.5 text-sky-400 shrink-0 mt-0.5"
                               aria-hidden="true"
                             />
                           </button>
@@ -1110,38 +1298,81 @@ export default function App() {
               </button>
             )}
             {STUDENT_NAV_ITEMS.map((item) => {
-              const dropdownLinks = item.dropdownId
-                ? PUBLIC_DROPDOWN_MENUS[item.dropdownId]
-                : undefined;
+              const dropdownLinks =
+                item.dropdownId && item.dropdownId !== 'uygulamalar'
+                  ? PUBLIC_DROPDOWN_MENUS[item.dropdownId]
+                  : undefined;
               return (
-                <div key={item.id} className="space-y-1">
-                  <button
-                    type="button"
-                    onClick={() => navigateTo(item.id, item.id === 'games' ? 'submit' : undefined)}
-                    className={`w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium ${
-                      activeTab === item.id
-                        ? 'bg-blue-950/70 text-sky-400 font-semibold'
-                        : 'text-slate-300 hover:bg-slate-800'
-                    }`}
-                  >
-                    {item.label}
-                  </button>
-                  {dropdownLinks && (
-                    <div className="pl-4 space-y-1">
-                      {dropdownLinks.map((sub) => (
-                        <a
-                          key={sub.id}
-                          href={sub.url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          onClick={() => setMobileMenuOpen(false)}
-                          className="flex items-center justify-between gap-2 px-3 py-1.5 rounded-md text-xs text-slate-300 bg-[#0B1120] border border-slate-800"
+                <div key={item.key} className="space-y-1">
+                  {item.dropdownOnly ? (
+                    <div className="px-3 pt-2.5 pb-1 text-xs font-semibold uppercase tracking-wide text-sky-400">
+                      {item.label}
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (item.id) {
+                          navigateTo(item.id, item.id === 'games' ? 'submit' : undefined);
+                        }
+                      }}
+                      className={`w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium ${
+                        item.id && activeTab === item.id
+                          ? 'bg-blue-950/70 text-sky-400 font-semibold'
+                          : 'text-slate-300 hover:bg-slate-800'
+                      }`}
+                    >
+                      {item.label}
+                    </button>
+                  )}
+                  {item.dropdownId === 'uygulamalar' ? (
+                    <div className="pl-4 space-y-1.5">
+                      {UYGULAMALAR_DROPDOWN_ACTIONS.map((action) => (
+                        <button
+                          key={action.id}
+                          type="button"
+                          onClick={() =>
+                            handleUygulamaAction(action.targetTab, action.subView)
+                          }
+                          className={`w-full flex items-start justify-between gap-2 px-3 py-2 rounded-md text-xs text-left bg-[#0B1120] border ${
+                            activeTab === action.targetTab
+                              ? 'border-sky-500 text-sky-300'
+                              : 'border-slate-800 text-slate-200'
+                          }`}
                         >
-                          <span className="truncate">{sub.label}</span>
-                          <ExternalLink className="w-3 h-3 text-sky-400 shrink-0" aria-hidden="true" />
-                        </a>
+                          <div className="min-w-0 flex-1 space-y-0.5">
+                            <span className="block font-semibold leading-snug">
+                              {action.label}
+                            </span>
+                            <span className="block text-[11px] text-slate-400 leading-snug">
+                              {action.description}
+                            </span>
+                          </div>
+                          <ArrowRight
+                            className="w-3.5 h-3.5 text-sky-400 shrink-0 mt-0.5"
+                            aria-hidden="true"
+                          />
+                        </button>
                       ))}
                     </div>
+                  ) : (
+                    dropdownLinks && (
+                      <div className="pl-4 space-y-1">
+                        {dropdownLinks.map((sub) => (
+                          <a
+                            key={sub.id}
+                            href={sub.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            onClick={() => setMobileMenuOpen(false)}
+                            className="flex items-center justify-between gap-2 px-3 py-1.5 rounded-md text-xs text-slate-300 bg-[#0B1120] border border-slate-800"
+                          >
+                            <span className="truncate">{sub.label}</span>
+                            <ExternalLink className="w-3 h-3 text-sky-400 shrink-0" aria-hidden="true" />
+                          </a>
+                        ))}
+                      </div>
+                    )
                   )}
                 </div>
               );
@@ -1152,7 +1383,7 @@ export default function App() {
 
       {/* Main Content */}
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10">
-        {!dbUser && (authError || (isSigningIn && signInTakingLong)) && (
+        {!dbUser && !authModalOpen && (authError || (isSigningIn && signInTakingLong)) && (
           <div
             role="alert"
             className={`mb-6 p-4 rounded-xl border text-xs sm:text-sm space-y-3 ${
@@ -1189,7 +1420,7 @@ export default function App() {
               {!isInsideIframe && (
                 <button
                   type="button"
-                  onClick={handleRedirectSignIn}
+                  onClick={() => handleRedirectSignIn()}
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold rounded-lg"
                 >
                   <LogIn className="w-3.5 h-3.5" aria-hidden="true" />
@@ -1444,13 +1675,19 @@ export default function App() {
         onClose={() => {
           setAuthModalOpen(false);
           setAuthError(null);
+          setIsPopupBlockedError(false);
           if (isSigningIn) cancelSignIn();
+        }}
+        onClearGoogleError={() => {
+          setAuthError(null);
+          setIsPopupBlockedError(false);
         }}
         onDirectSessionSuccess={handleDirectSessionSuccess}
         onGoogleSignIn={handleGoogleSignInInModal}
         onGoogleRedirectSignIn={handleRedirectSignIn}
         isGoogleBusy={isSigningIn}
         googleError={authModalOpen ? authError : null}
+        isPopupBlockedError={authModalOpen && isPopupBlockedError}
         isInsideIframe={isInsideIframe}
       />
     </div>

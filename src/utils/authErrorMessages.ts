@@ -12,6 +12,19 @@ export function extractFirebaseErrorCode(err: unknown): string {
   return '';
 }
 
+const POPUP_FALLBACK_CODES = new Set([
+  'auth/popup-blocked',
+  'auth/popup-timeout',
+  'auth/operation-not-supported-in-this-environment',
+  'auth/web-storage-unsupported',
+  'auth/internal-error',
+]);
+
+export function isPopupFallbackError(err: unknown): boolean {
+  const code = extractFirebaseErrorCode(err);
+  return POPUP_FALLBACK_CODES.has(code);
+}
+
 export function formatFirebaseLoginError(err: unknown): string {
   const code = extractFirebaseErrorCode(err);
 

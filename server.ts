@@ -361,7 +361,7 @@ async function startServer() {
       return;
     }
     const resolved = path.resolve(MEDIA_IMAGES_DIR, safeName);
-    if (!resolved.startsWith(MEDIA_IMAGES_DIR) || !fs.existsSync(resolved)) {
+    if (!resolved.startsWith(MEDIA_IMAGES_DIR + path.sep) || !fs.existsSync(resolved)) {
       res.status(404).json({ error: 'Görsel bulunamadı.' });
       return;
     }
@@ -378,7 +378,7 @@ async function startServer() {
       return;
     }
     const resolved = path.resolve(STUDY_PDFS_DIR, safeName);
-    if (!resolved.startsWith(STUDY_PDFS_DIR) || !fs.existsSync(resolved)) {
+    if (!resolved.startsWith(STUDY_PDFS_DIR + path.sep) || !fs.existsSync(resolved)) {
       res.status(404).json({ error: 'PDF dosyası bulunamadı.' });
       return;
     }
@@ -862,6 +862,7 @@ async function startServer() {
   // --- Student / Teacher Unified Dashboard ---
   app.get('/api/dashboard', requireAuth, attachDbUser, async (req: HydratedAuthRequest, res) => {
     try {
+      const isTeacher = req.dbUser!.role === 'teacher';
       const studentId = req.studentProfile?.id ?? null;
       const [
         announcementsList,
@@ -877,28 +878,49 @@ async function startServer() {
       ] = await Promise.all([
         listAnnouncements(),
         listTasksForStudent(studentId),
-        studentId ? listBadgesForStudent(studentId) : listAllBadges(),
-        studentId ? listMessagesForStudent(studentId) : listAllMessagesForTeacher(),
+        isTeacher
+          ? listAllBadges()
+          : studentId
+            ? listBadgesForStudent(studentId)
+            : Promise.resolve([]),
+        isTeacher
+          ? listAllMessagesForTeacher()
+          : studentId
+            ? listMessagesForStudent(studentId)
+            : Promise.resolve([]),
         listGames(),
         listProjects(),
         listExams(),
         listStudyPdfs(),
-        listAllStudentsWithStats(),
-        req.dbUser!.role === 'teacher'
-          ? listAuditLogs()
-          : listAuditLogs(req.dbUser!.email),
+        isTeacher ? listAllStudentsWithStats() : Promise.resolve([]),
+        isTeacher ? listAuditLogs() : listAuditLogs(req.dbUser!.email),
       ]);
 
-      const leaderboard = computeStudentLeaderboard(studentsList);
+      const scopedGames = isTeacher
+        ? gamesList
+        : studentId
+          ? gamesList.filter((g) => g.studentId === studentId)
+          : [];
+      const scopedProjects = isTeacher
+        ? projectsList
+        : studentId
+          ? projectsList.filter((p) => p.studentId === studentId)
+          : [];
+      const scopedExams = isTeacher
+        ? examsList
+        : studentId
+          ? examsList.filter((e) => e.studentId === studentId)
+          : [];
+      const leaderboard = isTeacher ? computeStudentLeaderboard(studentsList) : [];
 
       res.json({
         announcements: announcementsList,
         tasks: tasksList,
         badges: badgesList,
         messages: messagesList,
-        games: gamesList,
-        projects: projectsList,
-        exams: examsList,
+        games: scopedGames,
+        projects: scopedProjects,
+        exams: scopedExams,
         studyPdfs: studyPdfList,
         leaderboard,
         recentLogs,
@@ -1856,10 +1878,17 @@ async function startServer() {
   });
 
   // --- Games & Teacher Class/Section Lists (PostgreSQL-backed + Sandboxed HTML Preview) ---
-  app.get('/api/games', requireAuth, attachDbUser, async (_req, res) => {
+  app.get('/api/games', requireAuth, attachDbUser, async (req: HydratedAuthRequest, res) => {
     try {
       const list = await listGames();
-      res.json({ games: list });
+      if (req.dbUser!.role === 'teacher') {
+        res.json({ games: list });
+        return;
+      }
+      const studentId = req.studentProfile?.id ?? null;
+      res.json({
+        games: studentId ? list.filter((g) => g.studentId === studentId) : [],
+      });
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Oyunlar listelenemedi.';
       res.status(500).json({ error: message });
@@ -1949,9 +1978,15 @@ async function startServer() {
         return;
       }
 
+      const isOwner = Boolean(req.studentProfile && game.studentId === req.studentProfile.id);
+      if (req.dbUser!.role !== 'teacher' && !isOwner) {
+        res.status(403).json({ error: 'Bu oyun dosyasını önizleme yetkiniz yok.' });
+        return;
+      }
+
       const fileNameOnDisk = path.basename(game.fileUrl);
       const resolved = path.resolve(UPLOADS_DIR, fileNameOnDisk);
-      if (!resolved.startsWith(UPLOADS_DIR) || !fs.existsSync(resolved)) {
+      if (!resolved.startsWith(UPLOADS_DIR + path.sep) || !fs.existsSync(resolved)) {
         res.status(404).send('Oyun dosyası bulunamadı.');
         return;
       }
@@ -2032,7 +2067,7 @@ async function startServer() {
       await deleteGame(id);
       if (game.fileUrl && game.fileUrl.startsWith('/uploads/')) {
         const resolved = path.resolve(UPLOADS_DIR, path.basename(game.fileUrl));
-        if (resolved.startsWith(UPLOADS_DIR) && fs.existsSync(resolved)) {
+        if (resolved.startsWith(UPLOADS_DIR + path.sep) && fs.existsSync(resolved)) {
           fs.unlinkSync(resolved);
         }
       }
@@ -2053,10 +2088,17 @@ async function startServer() {
   });
 
   // --- TEKNOFEST & TÜBİTAK Project Assistant ---
-  app.get('/api/projects', requireAuth, attachDbUser, async (_req, res) => {
+  app.get('/api/projects', requireAuth, attachDbUser, async (req: HydratedAuthRequest, res) => {
     try {
       const list = await listProjects();
-      res.json({ projects: list });
+      if (req.dbUser!.role === 'teacher') {
+        res.json({ projects: list });
+        return;
+      }
+      const studentId = req.studentProfile?.id ?? null;
+      res.json({
+        projects: studentId ? list.filter((p) => p.studentId === studentId) : [],
+      });
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Projeler yüklenemedi.';
       res.status(500).json({ error: message });
@@ -2280,10 +2322,17 @@ async function startServer() {
   });
 
   // --- TYT & AYT Exams ---
-  app.get('/api/exams', requireAuth, attachDbUser, async (_req, res) => {
+  app.get('/api/exams', requireAuth, attachDbUser, async (req: HydratedAuthRequest, res) => {
     try {
       const list = await listExams();
-      res.json({ exams: list });
+      if (req.dbUser!.role === 'teacher') {
+        res.json({ exams: list });
+        return;
+      }
+      const studentId = req.studentProfile?.id ?? null;
+      res.json({
+        exams: studentId ? list.filter((e) => e.studentId === studentId) : [],
+      });
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Deneme sonuçları alınamadı.';
       res.status(500).json({ error: message });
@@ -2338,17 +2387,26 @@ async function startServer() {
     }
   });
 
-  app.post('/api/ai/exam-analysis', requireAuth, attachDbUser, async (req, res) => {
+  app.post('/api/ai/exam-analysis', requireAuth, attachDbUser, async (req: HydratedAuthRequest, res) => {
     try {
       const { examId } = req.body as { examId?: string };
-      const allExams = await listExams();
-      const target = allExams.find((e) => e.id === examId) ?? allExams[allExams.length - 1];
+      const allExamsRaw = await listExams();
+      const isTeacher = req.dbUser!.role === 'teacher';
+      const studentId = req.studentProfile?.id ?? null;
+      const scopedExams = isTeacher
+        ? allExamsRaw
+        : studentId
+          ? allExamsRaw.filter((e) => e.studentId === studentId)
+          : [];
+      const target = examId
+        ? scopedExams.find((e) => e.id === examId)
+        : scopedExams[scopedExams.length - 1];
       if (!target) {
         res.status(404).json({ error: 'Analiz edilecek deneme sonucu bulunamadı.' });
         return;
       }
 
-      const analysis = await analyzeExamPerformance(target, allExams);
+      const analysis = await analyzeExamPerformance(target, scopedExams);
       const updated = await updateExamAiAnalysis(Number(target.id), analysis);
       res.json({ analysis, exam: updated ?? { ...target, aiAnalysis: analysis } });
     } catch (error) {

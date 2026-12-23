@@ -68,6 +68,9 @@ export const ProjelerShowcaseSection: React.FC<ProjelerShowcaseProps> = ({
         >
           Oyun Teslimleri ve TEKNOFEST / TÜBİTAK Projeleri
         </h1>
+        <p className="text-xs text-slate-400 mt-1">
+          Öğrenci gizliliği nedeniyle isim ve soyisim bilgileri gizlenmiştir; yalnızca projeler sergilenir.
+        </p>
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <button
@@ -122,7 +125,7 @@ export const ProjelerShowcaseSection: React.FC<ProjelerShowcaseProps> = ({
             <Gamepad2 className="w-5 h-5 text-sky-400" aria-hidden="true" />
             <span>Öne Çıkan Öğrenci Oyunları</span>
           </h2>
-          <span className="text-[11px] font-mono text-sky-400">Sınıf &amp; Şube Havuzu</span>
+          <span className="text-[11px] font-mono text-sky-400">İsimsiz Vitrin</span>
         </div>
         <div className="space-y-3">
           {publicShowcase.games.length === 0 ? (

@@ -2151,8 +2151,8 @@ export async function listPublicProjectShowcase(): Promise<{
   try {
     await ensureInitialSeedData();
     const [gameRows, projRows] = await Promise.all([
-      db.select().from(studentGames).orderBy(desc(studentGames.createdAt)).limit(4),
-      db.select().from(projectSubmissions).orderBy(desc(projectSubmissions.createdAt)).limit(4),
+      db.select().from(studentGames).orderBy(desc(studentGames.createdAt)).limit(12),
+      db.select().from(projectSubmissions).orderBy(desc(projectSubmissions.createdAt)).limit(12),
     ]);
 
     return {

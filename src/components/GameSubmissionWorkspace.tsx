@@ -404,14 +404,14 @@ export const GameSubmissionWorkspace: React.FC<GameSubmissionWorkspaceProps> = (
         <div
           role="tablist"
           aria-label="Oyun Platformu Görünümü"
-          className="inline-flex items-center p-1 bg-[#111A2E] border border-slate-800 rounded-xl self-start shrink-0"
+          className="inline-flex items-center p-1 bg-[#111A2E] border border-slate-800 rounded-xl self-start max-w-full overflow-x-auto shrink-0"
         >
           <button
             type="button"
             role="tab"
             aria-selected={activeSubView === 'submit'}
             onClick={() => setActiveSubView('submit')}
-            className={`inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 ${
+            className={`inline-flex items-center gap-2 px-3 sm:px-4 py-2 text-xs sm:text-sm font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 ${
               activeSubView === 'submit'
                 ? 'bg-blue-600 text-white'
                 : 'text-slate-300 hover:text-white'
@@ -425,14 +425,18 @@ export const GameSubmissionWorkspace: React.FC<GameSubmissionWorkspaceProps> = (
             role="tab"
             aria-selected={activeSubView === 'teacher'}
             onClick={() => setActiveSubView('teacher')}
-            className={`inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 ${
+            className={`inline-flex items-center gap-2 px-3 sm:px-4 py-2 text-xs sm:text-sm font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 ${
               activeSubView === 'teacher'
                 ? 'bg-blue-600 text-white'
                 : 'text-slate-300 hover:text-white'
             }`}
           >
             <FolderKanban className="w-4 h-4" aria-hidden="true" />
-            <span>Sınıf Listeleri ({games.length})</span>
+            <span>
+              {userRole === 'teacher'
+                ? `Sınıf Listeleri (${games.length})`
+                : `Teslimlerim (${games.length})`}
+            </span>
           </button>
         </div>
       </div>
@@ -472,7 +476,9 @@ export const GameSubmissionWorkspace: React.FC<GameSubmissionWorkspaceProps> = (
                       onClick={() => setActiveSubView('teacher')}
                       className="text-xs font-semibold underline text-emerald-200 hover:text-white"
                     >
-                      Sınıf Listelerinde Görüntüle
+                      {userRole === 'teacher'
+                        ? 'Sınıf Listelerinde Görüntüle'
+                        : 'Teslimlerimde Görüntüle'}
                     </button>
                   )}
                 </div>
@@ -757,9 +763,15 @@ export const GameSubmissionWorkspace: React.FC<GameSubmissionWorkspaceProps> = (
             </div>
 
             <div className="border-t border-slate-800 pt-4 space-y-2.5">
-              <p className="text-xs font-medium text-slate-400">Kayıtlı Sınıf Listeleri</p>
+              <p className="text-xs font-medium text-slate-400">
+                {userRole === 'teacher' ? 'Kayıtlı Sınıf Listeleri' : 'Teslim Özetim'}
+              </p>
               {allClassSummary.length === 0 ? (
-                <p className="text-xs text-slate-500">Henüz sınıf teslimi bulunmuyor.</p>
+                <p className="text-xs text-slate-500">
+                  {userRole === 'teacher'
+                    ? 'Henüz sınıf teslimi bulunmuyor.'
+                    : 'Henüz teslim ettiğiniz oyun bulunmuyor.'}
+                </p>
               ) : (
                 <ul className="space-y-2 text-sm">
                   {allClassSummary.slice(0, 8).map((group) => (

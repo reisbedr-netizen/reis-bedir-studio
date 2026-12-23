@@ -56,32 +56,12 @@ interface LoginPortalProps {
   siteCms: SiteCmsSettings;
 }
 
-const HERO_SLIDES = [
-  {
-    src: '/assets/aistudio/BANNER_ccb54a6f.jpg',
-    title: 'Reis B Studio · Yapay Zekâ ve Bilişim Ekosistemi',
-    subtitle: 'Siirt / Kurtalan · Öğrenciler için modern proje, oyun ve danışmanlık platformu',
-  },
-  {
-    src: '/assets/aistudio/pexels-cottonbro-8059125_e911cc5d.jpg',
-    title: 'Oyun Tasarımı, Yazılım ve Robotik Atölyesi',
-    subtitle: 'Öğrencilerin geliştirdiği oyunlar sınıf ve şube bazında öğretmen değerlendirmesine sunulur',
-  },
-  {
-    src: '/assets/aistudio/2_f7dd42a0.jpg',
-    title: 'Yapay Zekâ ile Daha Hızlı, Daha Akıllı Çözümler',
-    subtitle: 'Sadece Bilişim Hazırlık PDF testleri ve proje geliştirme süreçleri tek platformda',
-  },
-  {
-    src: '/assets/aistudio/1_f0a09c84.jpg',
-    title: 'TEKNOFEST ve TÜBİTAK Proje Danışmanlığı',
-    subtitle: 'Her büyük proje küçük bir fikirle başlar — fikirlerini görünür kıl ve puanla',
-  },
-  {
-    src: '/assets/aistudio/3_67d8df7c.jpg',
-    title: 'Kodlama, Algoritma ve Geleceğin Teknolojileri',
-    subtitle: 'Mail hesabınla giriş yap, ödevlerini ve yazılımlarını öğretmenine ulaştır',
-  },
+const HERO_IMAGES = [
+  '/assets/aistudio/BANNER_ccb54a6f.jpg',
+  '/assets/aistudio/pexels-cottonbro-8059125_e911cc5d.jpg',
+  '/assets/aistudio/2_f7dd42a0.jpg',
+  '/assets/aistudio/1_f0a09c84.jpg',
+  '/assets/aistudio/3_67d8df7c.jpg',
 ];
 
 const SIIRT_KURTALAN_CENTER = { lat: 37.9267, lng: 41.7031 };
@@ -89,10 +69,66 @@ const SIIRT_KURTALAN_CENTER = { lat: 37.9267, lng: 41.7031 };
 function VisualHeroShowcase({
   heroTitle,
   brandSlogan,
+  heroSubtitle,
+  welcomeTitle,
+  welcomeParagraphs,
 }: {
   heroTitle: string;
   brandSlogan: string;
+  heroSubtitle: string;
+  welcomeTitle: string;
+  welcomeParagraphs: string[];
 }) {
+  const slides = useMemo(() => {
+    const firstParagraph =
+      welcomeParagraphs[0] ||
+      'Hazırladığınız proje ödevlerini, TÜBİTAK projelerinizi, geliştirdiğiniz yazılım ve uygulamaları artık bu platform üzerinden bizimle paylaşabilirsiniz.';
+    const secondParagraph =
+      welcomeParagraphs[1] ||
+      'Amacımız; fikirlerinizi görünür kılmak, projelerinizi geliştirmek, yeni fikirler üretmenize destek olmak ve başarılı çalışmalarınızı hayata geçirmek.';
+    const thirdParagraph =
+      welcomeParagraphs[2] ||
+      'Unutmayın, her büyük proje küçük bir fikirle başlar. Fikirlerinizi bizimle paylaşmaktan çekinmeyin!';
+
+    return [
+      {
+        src: HERO_IMAGES[0],
+        eyebrow: 'Reis B Studio · Yapay Zekâ ve Bilişim Ekosistemi',
+        heading: heroTitle,
+        body: `"${brandSlogan}"`,
+        isPrimary: true,
+      },
+      {
+        src: HERO_IMAGES[1],
+        eyebrow: 'Reis B Studio Hakkında',
+        heading: welcomeTitle || 'Değerli Öğrencilerimiz,',
+        body: heroSubtitle,
+        isPrimary: false,
+      },
+      {
+        src: HERO_IMAGES[2],
+        eyebrow: 'Reis B Studio Hakkında · Paylaşım',
+        heading: 'Projelerinizi Bizimle Paylaşın',
+        body: firstParagraph,
+        isPrimary: false,
+      },
+      {
+        src: HERO_IMAGES[3],
+        eyebrow: 'Reis B Studio Hakkında · Amacımız',
+        heading: 'Fikirlerinizi Görünür Kılıyoruz',
+        body: secondParagraph,
+        isPrimary: false,
+      },
+      {
+        src: HERO_IMAGES[4],
+        eyebrow: 'Reis B Studio Hakkında · Başlangıç',
+        heading: 'Her Büyük Proje Küçük Bir Fikirle Başlar',
+        body: thirdParagraph,
+        isPrimary: false,
+      },
+    ];
+  }, [heroTitle, brandSlogan, heroSubtitle, welcomeTitle, welcomeParagraphs]);
+
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
 
@@ -104,13 +140,13 @@ function VisualHeroShowcase({
     if (prefersReduced || paused) return;
 
     const timer = window.setInterval(() => {
-      setIndex((prev) => (prev + 1) % HERO_SLIDES.length);
-    }, 4500);
+      setIndex((prev) => (prev + 1) % slides.length);
+    }, 5000);
 
     return () => window.clearInterval(timer);
-  }, [paused]);
+  }, [paused, slides.length]);
 
-  const current = HERO_SLIDES[index] ?? HERO_SLIDES[0];
+  const current = slides[index] ?? slides[0];
 
   return (
     <section
@@ -124,12 +160,12 @@ function VisualHeroShowcase({
       <img
         key={current.src}
         src={current.src}
-        alt={current.title}
+        alt={current.heading}
         referrerPolicy="no-referrer"
         className="w-full h-full object-cover absolute inset-0 transition-opacity duration-500"
       />
-      <div className="absolute inset-0 bg-gradient-to-t from-[#0B1120] via-[#0B1120]/55 to-[#0B1120]/20" />
-      <div className="absolute inset-0 bg-gradient-to-r from-[#0B1120]/85 via-[#0B1120]/35 to-transparent" />
+      <div className="absolute inset-0 bg-gradient-to-t from-[#0B1120] via-[#0B1120]/65 to-[#0B1120]/25" />
+      <div className="absolute inset-0 bg-gradient-to-r from-[#0B1120]/90 via-[#0B1120]/45 to-transparent" />
 
       {/* Top Overlay Bar: RB Monogram Lockup & Slide Controls */}
       <div className="absolute inset-x-0 top-0 p-5 sm:p-8 flex items-center justify-between gap-4 z-10">
@@ -150,7 +186,7 @@ function VisualHeroShowcase({
         <div className="flex items-center gap-2">
           <button
             type="button"
-            onClick={() => setIndex((prev) => (prev - 1 + HERO_SLIDES.length) % HERO_SLIDES.length)}
+            onClick={() => setIndex((prev) => (prev - 1 + slides.length) % slides.length)}
             aria-label="Önceki slayt"
             className="p-2.5 rounded-xl bg-[#0B1120]/80 hover:bg-[#0B1120] text-white border border-slate-700 transition-colors"
           >
@@ -158,7 +194,7 @@ function VisualHeroShowcase({
           </button>
           <button
             type="button"
-            onClick={() => setIndex((prev) => (prev + 1) % HERO_SLIDES.length)}
+            onClick={() => setIndex((prev) => (prev + 1) % slides.length)}
             aria-label="Sonraki slayt"
             className="p-2.5 rounded-xl bg-[#0B1120]/80 hover:bg-[#0B1120] text-white border border-slate-700 transition-colors"
           >
@@ -167,29 +203,33 @@ function VisualHeroShowcase({
         </div>
       </div>
 
-      {/* Bottom Overlay: Bold Large Headline + Visual Slide Caption + Dots */}
+      {/* Bottom Overlay: Fixed Slide 1 Hero, Rotating Reis B Studio Hakkında Info on Slides 2-5 */}
       <div className="absolute inset-x-0 bottom-0 p-6 sm:p-10 lg:p-12 z-10 flex flex-col gap-5">
         <div className="max-w-3xl space-y-3">
           <p className="text-xs sm:text-sm font-semibold tracking-wider uppercase text-sky-400">
-            {current.title} · {index + 1} / {HERO_SLIDES.length}
+            {current.eyebrow} · {index + 1} / {slides.length}
           </p>
           <h1
             id="hero-heading"
-            className="text-4xl sm:text-5xl lg:text-6xl font-bold text-white leading-[1.08] tracking-tight font-display"
+            className={`font-bold text-white leading-[1.1] tracking-tight font-display ${
+              current.isPrimary
+                ? 'text-4xl sm:text-5xl lg:text-6xl'
+                : 'text-3xl sm:text-4xl lg:text-5xl'
+            }`}
           >
-            {heroTitle}
+            {current.heading}
           </h1>
-          <p className="text-sm sm:text-base text-slate-200 font-medium max-w-2xl">
-            &quot;{brandSlogan}&quot;
+          <p className="text-sm sm:text-base lg:text-lg text-slate-200 font-medium max-w-2xl leading-relaxed">
+            {current.body}
           </p>
         </div>
 
         <div className="flex items-center gap-2.5">
-          {HERO_SLIDES.map((slide, idx) => (
+          {slides.map((slide, idx) => (
             <button
               key={slide.src}
               type="button"
-              aria-label={`Slayt ${idx + 1}: ${slide.title}`}
+              aria-label={`Slayt ${idx + 1}: ${slide.heading}`}
               onClick={() => setIndex(idx)}
               className={`h-2.5 rounded-full transition-all ${
                 idx === index ? 'w-9 bg-sky-400' : 'w-3 bg-slate-500/80 hover:bg-slate-300'
@@ -314,6 +354,9 @@ export const LoginPortal: React.FC<LoginPortalProps> = ({
           <VisualHeroShowcase
             heroTitle={siteCms.heroTitle}
             brandSlogan={siteCms.brandSlogan}
+            heroSubtitle={siteCms.heroSubtitle}
+            welcomeTitle={siteCms.welcomeTitle}
+            welcomeParagraphs={welcomeParagraphs}
           />
 
           {/* Conversion-Oriented Quick Actions & Corporate Page Shortcuts */}
@@ -598,7 +641,7 @@ export const LoginPortal: React.FC<LoginPortalProps> = ({
                 tab: 'games' as WorkspaceTab,
                 subView: 'submit' as const,
                 tag: '1. Öncelik · Puanlamalı',
-                title: 'Uygulama Tasarımı Teslim',
+                title: 'Oyun ve Uygulama Tasarımı Teslim',
                 desc: 'Öğrenciler oyun ve uygulama dosyalarını veya bağlantılarını gönderir; öğretmen sınıf ve şube bazlı kontrol edip puan verir.',
               },
               {

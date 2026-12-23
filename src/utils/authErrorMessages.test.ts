@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { extractFirebaseErrorCode, formatFirebaseLoginError } from './authErrorMessages.ts';
+import {
+  extractFirebaseErrorCode,
+  formatFirebaseLoginError,
+  isPopupFallbackError,
+} from './authErrorMessages.ts';
 
 test('extractFirebaseErrorCode reads code property or parses auth/* from message', () => {
   assert.equal(extractFirebaseErrorCode({ code: 'auth/popup-blocked' }), 'auth/popup-blocked');
@@ -9,6 +13,18 @@ test('extractFirebaseErrorCode reads code property or parses auth/* from message
     'auth/unauthorized-domain',
   );
   assert.equal(extractFirebaseErrorCode(null), '');
+});
+
+test('isPopupFallbackError identifies popup-blocking and environment errors', () => {
+  assert.equal(isPopupFallbackError({ code: 'auth/popup-blocked' }), true);
+  assert.equal(isPopupFallbackError({ code: 'auth/popup-timeout' }), true);
+  assert.equal(
+    isPopupFallbackError({ code: 'auth/operation-not-supported-in-this-environment' }),
+    true,
+  );
+  assert.equal(isPopupFallbackError({ code: 'auth/internal-error' }), true);
+  assert.equal(isPopupFallbackError({ code: 'auth/popup-closed-by-user' }), false);
+  assert.equal(isPopupFallbackError({ code: 'auth/invalid-credential' }), false);
 });
 
 test('formatFirebaseLoginError returns actionable Turkish messages for common Firebase Auth errors', () => {

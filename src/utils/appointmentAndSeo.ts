@@ -69,7 +69,7 @@ export const PUBLIC_PAGE_META: Record<
       'Öğretmenler ve öğrenciler için 60 Yapay Zeka Aracı ve Kitapçık, En İyi Ücretsiz 100 Yapay Zeka Aracı, Büyük Yapay Zeka Arşivi ve Web 2.0 Araçları Rehberi.',
   },
   uygulamalar: {
-    label: 'Uygulamalar',
+    label: 'Uygulama Teslim',
     titleSuffix: 'Eğitim Uygulamaları ve Modüller',
     description:
       'Oyun Tasarımı Teslimi, Sadece Bilişim Hazırlık PDF testleri, TEKNOFEST Proje Asistanı ve TYT/AYT Net Analizi modülleri.',

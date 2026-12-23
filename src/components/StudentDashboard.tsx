@@ -61,15 +61,14 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
       : 0;
 
   const myGames = useMemo(() => {
-    if (!studentProfile) return dashboard.games.slice(0, 4);
-    const mine = dashboard.games.filter(
-      (g) =>
-        g.studentId === studentProfile.id ||
-        `${g.firstName} ${g.lastName}`.toLowerCase() ===
-          `${studentProfile.firstName} ${studentProfile.lastName}`.toLowerCase(),
-    );
-    return (mine.length > 0 ? mine : dashboard.games).slice(0, 4);
-  }, [dashboard.games, studentProfile]);
+    if (user.role === 'teacher' && !studentProfile) {
+      return dashboard.games.slice(0, 4);
+    }
+    if (!studentProfile) return [];
+    return dashboard.games
+      .filter((g) => g.studentId === studentProfile.id)
+      .slice(0, 4);
+  }, [dashboard.games, studentProfile, user.role]);
 
   const handleToggleTask = async (taskId: number) => {
     if (!studentProfile) return;
@@ -196,10 +195,10 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
           </h1>
           <p className="text-sm text-slate-300">
             {studentProfile
-              ? `${studentProfile.grade} · ${studentProfile.section} Şubesi · ${studentProfile.branch}`
+              ? `${studentProfile.grade} · ${studentProfile.section} Şubesi · ${studentProfile.branch} · Yalnızca kendi çalışmalarınız ve mesajlarınız görüntülenir`
               : user.role === 'teacher'
                 ? 'Öğretmen / Yönetici Hesabı — Tüm modüller ve sınıf verileri aktif'
-                : 'Öğrenci Kontrol Paneli'}
+                : 'Kişisel Öğrenci Sayfam'}
           </p>
           {user.role === 'teacher' && (
             <button
@@ -213,22 +212,22 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
           )}
         </div>
 
-        <div className="grid grid-cols-3 gap-4 shrink-0">
-          <div className="bg-[#0B1120] border border-slate-800 rounded-xl px-4 py-3 text-center">
-            <p className="text-xs text-slate-400">Akademik Puan</p>
-            <p className="text-xl font-bold font-mono text-sky-400 tabular-nums mt-0.5">
+        <div className="grid grid-cols-3 gap-2 sm:gap-4 shrink-0">
+          <div className="bg-[#0B1120] border border-slate-800 rounded-xl px-2.5 sm:px-4 py-3 text-center">
+            <p className="text-[11px] sm:text-xs text-slate-400">Akademik Puan</p>
+            <p className="text-lg sm:text-xl font-bold font-mono text-sky-400 tabular-nums mt-0.5">
               {academicPoints}
             </p>
           </div>
-          <div className="bg-[#0B1120] border border-slate-800 rounded-xl px-4 py-3 text-center">
-            <p className="text-xs text-slate-400">Oyun Teslimi</p>
-            <p className="text-xl font-bold font-mono text-emerald-400 tabular-nums mt-0.5">
+          <div className="bg-[#0B1120] border border-slate-800 rounded-xl px-2.5 sm:px-4 py-3 text-center">
+            <p className="text-[11px] sm:text-xs text-slate-400">Oyun Teslimi</p>
+            <p className="text-lg sm:text-xl font-bold font-mono text-emerald-400 tabular-nums mt-0.5">
               {myGames.length}
             </p>
           </div>
-          <div className="bg-[#0B1120] border border-slate-800 rounded-xl px-4 py-3 text-center">
-            <p className="text-xs text-slate-400">Rozetlerim</p>
-            <p className="text-xl font-bold font-mono text-amber-400 tabular-nums mt-0.5">
+          <div className="bg-[#0B1120] border border-slate-800 rounded-xl px-2.5 sm:px-4 py-3 text-center">
+            <p className="text-[11px] sm:text-xs text-slate-400">Rozetlerim</p>
+            <p className="text-lg sm:text-xl font-bold font-mono text-amber-400 tabular-nums mt-0.5">
               {dashboard.badges.length}
             </p>
           </div>
